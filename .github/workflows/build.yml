@@ -102,7 +102,10 @@ jobs:
           if ($scripts.Count -eq 0) { throw 'No .ahk scripts found in repository root' }
 
           function Build-Exe([string]$inPath, [string]$outPath) {
-            & $ahk2exe /in $inPath /out $outPath /base $base
+            # Ahk2Exe 是 GUI 程序，必须用 Start-Process -Wait 阻塞到其退出，
+            # 否则 PowerShell 会在编译完成前继续执行。退出码不可靠，以产物存在为准。
+            $argList = @('/in', "`"$inPath`"", '/out', "`"$outPath`"", '/base', "`"$base`"")
+            Start-Process -FilePath $ahk2exe -ArgumentList $argList -Wait -NoNewWindow
             if (-not (Test-Path $outPath)) {
               throw "Compilation failed, output not found: $outPath"
             }
